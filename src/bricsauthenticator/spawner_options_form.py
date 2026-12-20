@@ -2,10 +2,10 @@
 Functions relating to `Spawner` options form generation and validation
 """
 
+import html
 import re
 import shlex
 from datetime import datetime
-from html import escape
 
 
 def make_options_form(projects: dict[str, dict]) -> str:
@@ -28,10 +28,11 @@ def make_options_form(projects: dict[str, dict]) -> str:
 
     if len(projects) == 1:
         project_id, project_data = next(iter(projects.items()))
+        project_id = html.escape(project_id)
         project_field = (
             f'<span style="{label_style}">Project:</span>'
-            f'{escape(project_id)}: {escape(project_data["name"])}'
-            f'<input type="hidden" name="brics_project" value="{escape(project_id)}">'
+            f'{project_id}: {html.escape(project_data["name"])}'
+            f'<input type="hidden" name="brics_project" value="{project_id}">'
         )
     else:
         project_options = [
