@@ -4,7 +4,9 @@ Functions relating to `Spawner` options form generation and validation
 
 import re
 import shlex
-from datetime import datetime
+
+RUNTIME_OPTIONS = {"01:00:00": "1h", "02:00:00": "2h", "04:00:00": "4h", "08:00:00": "8h"}
+GPU_OPTIONS = ("1", "2", "3", "4")
 
 
 def make_options_form(projects: dict[str, dict]) -> str:
@@ -38,14 +40,12 @@ def make_options_form(projects: dict[str, dict]) -> str:
         ['<select name="brics_project" id="brics_project_select">'] + project_options + ["</select>"]
     )
 
-    runtime_list = [("01:00:00", "1h"), ("02:00:00", "2h"), ("04:00:00", "4h"), ("08:00:00", "8h")]
-    runtime_options = [f'<option value="{value}">{label}</option>' for value, label in runtime_list]
+    runtime_options = [f'<option value="{value}">{label}</option>' for value, label in RUNTIME_OPTIONS.items()]
     runtime_select = f'<label style="{label_style}" for="runtime_select">Select job duration:</label>' + "\n".join(
         ['<select name="runtime" id="runtime_select">'] + runtime_options + ["</select>"]
     )
 
-    ngpus_list = list(range(1, 5))
-    ngpus_options = [f'<option value="{ngpus}">{ngpus}</option>' for ngpus in ngpus_list]
+    ngpus_options = [f'<option value="{ngpus}">{ngpus}</option>' for ngpus in GPU_OPTIONS]
     ngpus_select = f'<label style="{label_style}"for="ngpus_select">Select number of GH200s:</label>' + "\n".join(
         ['<select name="ngpus" id="ngpus_select">'] + ngpus_options + ["</select>"]
     )
@@ -126,20 +126,14 @@ def validate_form_data(form_data, valid_projects):
         raise ValueError("unknown brics_project")
     options["brics_project"] = brics_project
 
-    # Validate runtime
-    runtime = str(form_data["runtime"][0])
-    try:
-        datetime.strptime(runtime, "%H:%M:%S")
-    except ValueError:
-        raise ValueError("runtime not valid")
-    options["runtime"] = runtime
-
-    # Validate ngpus
-    ngpus_regex = r"^\d$"
-    ngpus = str(form_data["ngpus"][0])
-    if not re.fullmatch(ngpus_regex, ngpus):
-        raise ValueError("ngpus not valid")
-    options["ngpus"] = ngpus
+    # Accept exactly one of the values offered by each dropdown.
+    for field, choices in (("runtime", RUNTIME_OPTIONS), ("ngpus", GPU_OPTIONS)):
+        values = form_data.get(field, [])
+        if not isinstance(values, list) or len(values) != 1:
+            raise ValueError(f"{field} not valid")
+        if not isinstance(values[0], str) or values[0] not in choices:
+            raise ValueError(f"{field} not valid")
+        options[field] = values[0]
 
     # Handle partition (optional)
     partition_regex = r"^[a-zA-Z0-9\-_]*$"
