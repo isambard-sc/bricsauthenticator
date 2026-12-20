@@ -49,21 +49,21 @@ class TestInterpretFormData:
             },
             {
                 "brics_project": ["valid-project.a-portal"],
-                "runtime": ["00:12:34"],
+                "runtime": ["02:00:00"],
                 "ngpus": ["2"],
                 "partition": ["valid-partition"],
                 "reservation": ["valid-reservation"],
             },
             {
                 "brics_project": ["validproject1.portal1"],
-                "runtime": ["23:59:59"],
+                "runtime": ["04:00:00"],
                 "ngpus": ["3"],
                 "partition": ["validpartition1"],
                 "reservation": ["validreservation1"],
             },
             {
                 "brics_project": ["valid_project.a_portal"],
-                "runtime": ["01:00:00"],
+                "runtime": ["08:00:00"],
                 "ngpus": ["4"],
                 "partition": ["VALID_partition"],
                 "reservation": ["VALID_reservation"],
@@ -124,6 +124,9 @@ class TestInterpretFormData:
     @pytest.mark.parametrize(
         "runtime",
         [
+            pytest.param("00:12:34", id="shorter than the minimum"),
+            pytest.param("03:00:00", id="duration between two options"),
+            pytest.param("23:59:59", id="longer than the maximum"),
             pytest.param("25:00:00", id="invalid time specification"),
             pytest.param("25 00 00", id="with space"),
             pytest.param("25:00:00!", id="with !"),
@@ -143,6 +146,8 @@ class TestInterpretFormData:
     @pytest.mark.parametrize(
         "ngpus",
         [
+            pytest.param("0", id="zero GPUs"),
+            pytest.param("5", id="above maximum"),
             pytest.param("10", id="invalid GPU count"),
             pytest.param("1 0", id="with space"),
             pytest.param("1-", id="with dash"),
@@ -192,6 +197,18 @@ class TestInterpretFormData:
         }
 
         with pytest.raises(ValueError, match="reservation not valid"):
+            interpret_form_data(form_data, valid_projects)
+
+    @pytest.mark.parametrize("field", ["runtime", "ngpus"])
+    @pytest.mark.parametrize("values", [None, [], [[]], "1", ["1", "1"]])
+    def test_single_choice_required(self, valid_projects, field, values):
+        form_data = {"brics_project": ["valid_project.a_portal"], "runtime": ["01:00:00"], "ngpus": ["1"]}
+        if values is None:
+            del form_data[field]
+        else:
+            form_data[field] = values
+
+        with pytest.raises(ValueError, match=f"{field} not valid"):
             interpret_form_data(form_data, valid_projects)
 
     def test_optional_fields_empty(self, valid_projects):
