@@ -2,6 +2,7 @@
 Functions relating to `Spawner` options form generation and validation
 """
 
+import html
 import re
 import shlex
 from datetime import datetime
@@ -25,18 +26,25 @@ def make_options_form(projects: dict[str, dict]) -> str:
     # This causes form controls to be horizontally aligned
     label_style = "display:inline-block;width:16em;text-align:left"
 
-    # Handle empty project list
-    if not projects:
-        project_options = ['<option value="" disabled>No projects available</option>']
+    if len(projects) == 1:
+        project_id, project_data = next(iter(projects.items()))
+        project_id = html.escape(project_id)
+        project_field = (
+            f'<span style="{label_style}">Project:</span>'
+            f'{project_id}: {html.escape(project_data["name"])}'
+            f'<input type="hidden" name="brics_project" value="{project_id}">'
+        )
     else:
         project_options = [
             f'<option value="{project_id}">{project_id}: {project_data["name"]}</option>'
             for project_id, project_data in projects.items()
         ]
-
-    project_select = f'<label style="{label_style}" for="brics_project_select">Choose a project:</label>' + "\n".join(
-        ['<select name="brics_project" id="brics_project_select">'] + project_options + ["</select>"]
-    )
+        if not projects:
+            project_options = ['<option value="" disabled>No projects available</option>']
+        project_field = (
+            f'<label style="{label_style}" for="brics_project_select">Choose a project:</label>'
+            + "\n".join(['<select name="brics_project" id="brics_project_select">'] + project_options + ["</select>"])
+        )
 
     runtime_list = [("01:00:00", "1h"), ("02:00:00", "2h"), ("04:00:00", "4h"), ("08:00:00", "8h")]
     runtime_options = [f'<option value="{value}">{label}</option>' for value, label in runtime_list]
@@ -68,7 +76,7 @@ def make_options_form(projects: dict[str, dict]) -> str:
             "Required settings",
             "</h2>",
             "<p>",
-            project_select,
+            project_field,
             "</p>",
             "<p>",
             runtime_select,
