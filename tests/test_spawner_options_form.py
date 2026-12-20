@@ -283,6 +283,15 @@ class TestMakeOptionsForm:
         assert '<select name="runtime" id="runtime_select">' in html_output
         assert '<select name="ngpus" id="ngpus_select">' in html_output
 
+    def test_make_options_form_single_project(self):
+        projects = {"project1.portal": {"name": "Research & Development <UK>", "username": "vip.project1"}}
+        html_output = make_options_form(projects)
+
+        assert "project1.portal: Research &amp; Development &lt;UK&gt;" in html_output
+        assert '<input type="hidden" name="brics_project" value="project1.portal">' in html_output
+        assert "brics_project_select" not in html_output
+        assert html_output.count('name="brics_project"') == 1
+
     def test_make_options_form_empty_projects(self):
         """
         Test the make_options_form function with an empty projects dict
